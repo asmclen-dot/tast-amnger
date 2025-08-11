@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>مهامي المتطور - تطوير مبرمج علي</title>
+<style>
+  /* --- خطوط --- */
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+
+  :root {
+    --clr-bg-light: #f0f4f8;
+    --clr-bg-dark: #121417;
+    --clr-primary: #7c3aed;
+    --clr-primary-light: #a37cf0;
+    --clr-primary-dark: #4b2086;
+    --clr-text-light: #222;
+    --clr-text-dark: #ddd;
+    --clr-card-light: #fff;
+    --clr-card-dark: #1f222a;
+    --transition: 0.3s ease;
+  }
+
+  body {
+    margin: 0; padding: 0; min-height: 100vh;
+    font-family: 'Tajawal', sans-serif;
+    background: var(--clr-bg-light);
+    color: var(--clr-text-light);
+    display: flex;
+    flex-direction: column;
+    transition: background var(--transition), color var(--transition);
+    overflow-x: hidden;
+  }
+
+  body.dark {
+    background: var(--clr-bg-dark);
+    color: var(--clr-text-dark);
+  }
+
+  /* ===== خلفية متدرجة متحركة للشاشة الدخول ===== */
+  #landing {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(270deg, #7c3aed, #06b6d4, #a37cf0, #06b6d4);
+    background-size: 800% 800%;
+    animation: gradientAnim 20s ease infinite;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 2.3rem;
+    font-weight: 700;
+    user-select: none;
+    z-index: 1000;
+    transition: opacity 1s ease;
+  }
+  #landing.hide {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @keyframes gradientAnim {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  #landing small {
+    font-weight: 400;
+    font-size: 1.1rem;
+    margin-top: 0.6rem;
+    color: #d1c9ffcc;
+  }
+
+  #landing button {
+    margin-top: 2rem;
+    padding: 0.7rem 2rem;
+    border: none;
+    border-radius: 40px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, #7c3aed, #06b6d4);
+    cursor: pointer;
+    box-shadow: 0 6px 12px rgba(124,58,237,0.7);
+    transition: background 0.4s ease;
+    user-select: none;
+  }
+  #landing button:hover {
+    background: linear-gradient(90deg, #06b6d4, #7c3aed);
+  }
+
+  /* ===== هيكل الصفحة ===== */
+  #app {
+    flex: 1;
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 1rem 1.2rem 3rem 1.2rem;
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  body.dark #app {
+    color: var(--clr-text-dark);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  header h1 {
+    font-weight: 700;
+    font-size: 1.8rem;
+  }
+
+  #themeToggle {
+    background: none;
+    border: none;
+    font-size: 1.6rem;
+    cursor: pointer;
+    color: var(--clr-primary);
+    transition: color 0.3s ease;
+  }
+  body.dark #themeToggle {
+    color: var(--clr-primary-light);
+  }
+
+  /* ===== أزرار التحكم ===== */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+  .controls button {
+    flex: 1 1 120px;
+    background: var(--clr-primary);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: 700;
+    padding: 10px 0;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    user-select: none;
+    box-shadow: 0 3px 8px rgba(124, 58, 237, 0.5);
+  }
+  .controls button:hover {
+    background: var(--clr-primary-dark);
+  }
+
+  /* ===== قائمة المهام ===== */
+  #taskList {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 300px;
+  }
+
+  .task {
+    background: var(--clr-card-light);
+    color: var(--clr-text-light);
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgb(124 58 237 / 0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: default;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  body.dark .task {
+    background: var(--clr-card-dark);
+    color: var(--clr-text-dark);
+    box-shadow: 0 2px 8px rgb(7 20 38 / 0.5);
+  }
+  .task.done {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+  .task .left {
+    max-width: 80%;
+  }
+  .task .title {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+    user-select: text;
+  }
+  .task .note {
+    font-size: 0.9rem;
+    color: #666666cc;
+    user-select: text;
+  }
+  body.dark .task .note {
+    color: #a2a2a2cc;
+  }
+  .task .time {
+    font-size: 0.8rem;
+    color: #999;
+    user-select: none;
+  }
+  body.dark .task .time {
+    color: #ccc;
+  }
+  .task .right {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .task button {
+    border: none;
+    background: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: var(--clr-primary);
+    transition: color 0.3s ease;
+  }
+  .task button:hover {
+    color: var(--clr-primary-dark);
+  }
+  body.dark .task button {
+    color: var(--clr-primary-light);
+  }
+  body.dark .task button:hover {
+    color: var(--clr-primary);
+  }
+
+  /* ===== مودال إضافة / تعديل مهمة ===== */
+  #modalOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #modalOverlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #modalContent {
+    background: var(--clr-card-light);
+    color: var(--clr-text-light);
+    border-radius: 16px;
+    padding: 24px 28px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 6px 20px rgb(124 58 237 / 0.4);
+    transform: translateY(40px);
+    transition: transform 0.4s ease;
+  }
+  #modalOverlay.active #modalContent {
+    transform: translateY(0);
+  }
+  body.dark #modalContent {
+    background: var(--clr-card-dark);
+    color: var(--clr-text-dark);
+    box-shadow: 0 6px 20px rgb(52 72 130 / 0.8);
+  }
+  #modalContent h3 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+  }
+  #modalContent label {
+    display: block;
+    font-weight: 600;
+    margin-top: 10px;
+    margin-bottom: 4px;
+  }
+  #modalContent input[type=text],
+  #modalContent textarea,
+  #modalContent input[type=datetime-local] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+    font-family: 'Tajawal', sans-serif;
+    resize: vertical;
+    transition: border-color 0.25s ease;
+  }
+  #modalContent input[type=text]:focus,
+  #modalContent textarea:focus,
+  #modalContent input[type=datetime-local]:focus {
+    outline: none;
+    border-color: var(--clr-primary);
+  }
+  #modalContent textarea {
+    min-height: 60px;
+  }
+  #modalContent .btnRow {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+  }
+  #modalContent button {
+    flex: 1;
+    padding: 12px 0;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s ease;
+  }
+  #saveBtn {
+    background: var(--clr-primary);
+    color: white;
+    box-shadow: 0 3px 12px rgb(124 58 237 / 0.7);
+  }
+  #saveBtn:hover {
+    background: var(--clr-primary-dark);
+  }
+  #cancelBtn {
+    background: #ef4444;
+    color: white;
+    box-shadow: 0 3px 12px rgb(239 68 68 / 0.7);
+  }
+  #cancelBtn:hover {
+    background: #b91c1c;
+  }
+
+  /* ===== إحصائيات بسيط أسفل الصفحة ===== */
+  #stats {
+    margin-top: 1rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-align: center;
+    user-select: none;
+    color: var(--clr-primary-dark);
+  }
+  body.dark #stats {
+    color: var(--clr-primary-light);
+  }
+
+  /* ===== أنيميشن مهمة جديدة ===== */
+  .task.new {
+    animation: taskNew 0.6s ease forwards;
+  }
+  @keyframes taskNew {
+    0% {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  /* ===== زر ظهور المهمة الجديدة ثابت أسفل ===== */
+  #addTaskBtn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 64px;
+    height: 64px;
+    font-size: 32px;
+    border-radius: 50%;
+    background: var(--clr-primary);
+    box-shadow: 0 8px 20px rgb(124 58 237 / 0.7);
+    border: none;
+    color: white;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    user-select: none;
+  }
+  #addTaskBtn:hover {
+    background: var(--clr-primary-dark);
+  }
+  body.dark #addTaskBtn {
+    background: var(--clr-primary-light);
+    box-shadow: 0 8px 20px rgb(163 124 240 / 0.7);
+  }
+  body.dark #addTaskBtn:hover {
+    background: var(--clr-primary);
+  }
+
+  /* ===== رسائل نظام النقاط ===== */
+  #xpToast {
+    position: fixed;
+    bottom: 110px;
+    right: 24px;
+    background: var(--clr-primary);
+    color: white;
+    padding: 14px 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(124 58 237 / 0.8);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity 0.4s ease;
+    z-index: 3000;
+  }
+  #xpToast.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="landing">
+  تحت التطوير
+  <small>المبرمج: علي</small>
+  <button id="enterBtn">دخول</button>
+</div>
+
+<!-- التطبيق -->
+<div id="app" role="main" aria-label="تطبيق إدارة المهام">
+
+  <header>
+    <h1>مهامي المتطور</h1>
+    <button id="themeToggle" aria-label="تبديل الوضع الداكن أو الفاتح" title="تبديل الوضع الداكن أو الفاتح">🌙</button>
+  </header>
+
+  <div class="controls">
+    <button id="notifyPerm" aria-label="تفعيل الإشعارات">🔔 إشعارات</button>
+    <button id="exportBtn" aria-label="تصدير المهام">📤 تصدير</button>
+    <button id="sortBtn" aria-label="ترتيب المهام">🔃 ترتيب</button>
+  </div>
+
+  <input
+    type="search"
+    id="searchInput"
+    placeholder="ابحث عن مهمة أو ملاحظة..."
+    aria-label="بحث في المهام"
+    autocomplete="off"
+    style="padding: 12px; border-radius: 12px; border: 1px solid #ccc; width: 100%; margin-bottom: 12px; font-size: 1rem;"
+  />
+
+  <div id="taskList" aria-live="polite" aria-relevant="additions removals"></div>
+
+  <button id="addTaskBtn" aria-label="إضافة مهمة جديدة" title="إضافة مهمة جديدة">＋</button>
+
+  <div id="stats" aria-live="polite" aria-atomic="true">لا توجد مهام حتى الآن</div>
+</div>
+
+<!-- مودال الإضافة -->
+<div id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+  <div id="modalContent">
+    <h3 id="modalTitle">إضافة مهمة جديدة</h3>
+    <label for="taskTitleInput">عنوان المهمة</label>
+    <input type="text" id="taskTitleInput" autocomplete="off" />
+    <label for="taskNoteInput">ملاحظة (اختياري)</label>
+    <textarea id="taskNoteInput" rows="3"></textarea>
+    <label for="taskDateInput">تاريخ ووقت المهمة</label>
+    <input type="datetime-local" id="taskDateInput" />
+    <label for="taskRepeatInput">التكرار</label>
+    <select id="taskRepeatInput">
+      <option value="none">لا يوجد</option>
+      <option value="daily">يومي</option>
+      <option value="weekdays">أيام الأسبوع</option>
+      <option value="weekly">أسبوعي</option>
+      <option value="custom">مخصص (كل N يوم)</option>
+    </select>
+    <input type="number" id="taskRepeatEveryInput" min="1" value="1" style="margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #ccc;" aria-label="عدد الأيام للتكرار المخصص" />
+    <div class="btnRow">
+      <button id="saveTaskBtn">حفظ</button>
+      <button id="cancelTaskBtn">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- رسالة نظام النقاط -->
+<div id="xpToast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+  // بيانات المهام
+  let tasks = JSON.parse(localStorage.getItem('tasks_xp_v3')) || [];
+  let editTaskId = null;
+  let xp = parseInt(localStorage.getItem('tasks_xp_points')) || 0;
+  let level = Math.floor(xp / 10) + 1; // 10 نقاط = مستوى
+  let darkMode = localStorage.getItem('dark_mode') === 'true' || false;
+
+  const landing = document.getElementById('landing');
+  const enterBtn = document.getElementById('enterBtn');
+  const app = document.getElementById('app');
+  const themeToggle = document.getElementById('themeToggle');
+  const notifyPermBtn = document.getElementById('notifyPerm');
+  const exportBtn = document.getElementById('exportBtn');
+  const sortBtn = document.getElementById('sortBtn');
+  const searchInput = document.getElementById('searchInput');
+  const taskList = document.getElementById('taskList');
+  const addTaskBtn = document.getElementById('addTaskBtn');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalContent = document.getElementById('modalContent');
+  const taskTitleInput = document.getElementById('taskTitleInput');
+  const taskNoteInput = document.getElementById('taskNoteInput');
+  const taskDateInput = document.getElementById('taskDateInput');
+  const taskRepeatInput = document.getElementById('taskRepeatInput');
+  const taskRepeatEveryInput = document.getElementById('taskRepeatEveryInput');
+  const saveTaskBtn = document.getElementById('saveTaskBtn');
+  const cancelTaskBtn = document.getElementById('cancelTaskBtn');
+  const stats = document.getElementById('stats');
+  const xpToast = document.getElementById('xpToast');
+
+  // تطبيق الوضع الداكن حسب الإعداد السابق
+  function applyTheme() {
+    if(darkMode) {
+      document.body.classList.add('dark');
+      themeToggle.textContent = '☀️';
+    } else {
+      document.body.classList.remove('dark');
+      themeToggle.textContent = '🌙';
+    }
+  }
+  applyTheme();
+
+  themeToggle.addEventListener('click', () => {
+    darkMode = !darkMode;
+    localStorage.setItem('dark_mode', darkMode);
+    applyTheme();
+  });
+
+  // فتح التطبيق عند الضغط دخول
+  enterBtn.addEventListener('click', () => {
+    landing.classList.add('hide');
+    setTimeout(() => {
+      landing.style.display = 'none';
+      app.style.display = 'flex';
+      renderTasks();
+      updateStats();
+    }, 1000);
+  });
+
+  // حفظ المهام للنظام التخزيني
+  function saveTasks() {
+    localStorage.setItem('tasks_xp_v3', JSON.stringify(tasks));
+  }
+  function saveXP() {
+    localStorage.setItem('tasks_xp_points', xp);
+  }
+
+  // ترتيب المهام حسب التاريخ أو العنوان
+  let sortByDate = true;
+  sortBtn.addEventListener('click', () => {
+    sortByDate = !sortByDate;
+    renderTasks();
+  });
+
+  // تفعيل إشعارات المتصفح
+  notifyPermBtn.addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      alert('متصفحك لا يدعم الإشعارات');
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      alert('الإشعارات مفعلة بالفعل');
+      return;
+    }
+    let perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      alert('تم تفعيل الإشعارات');
+    } else {
+      alert('لم يتم تفعيل الإشعارات');
+    }
+  });
+
+  // إضافة / تعديل مهمة
+  addTaskBtn.addEventListener('click', () => {
+    openModal();
+  });
+
+  cancelTaskBtn.addEventListener('click', () => {
+    closeModal();
+  });
+
+  saveTaskBtn.addEventListener('click', () => {
+    const title = taskTitleInput.value.trim();
+    if (!title) {
+      alert('العنوان مطلوب');
+      return;
+    }
+    const note = taskNoteInput.value.trim();
+    const whenRaw = taskDateInput.value;
+    const when = whenRaw ? new Date(whenRaw).toISOString() : null;
+    const repeat = taskRepeatInput.value;
+    let repeatEvery = parseInt(taskRepeatEveryInput.value);
+    if (isNaN(repeatEvery) || repeatEvery < 1) repeatEvery = 1;
+
+    if (editTaskId) {
+      // تعديل
+      const idx = tasks.findIndex(t => t.id === editTaskId);
+      if (idx !== -1) {
+        tasks[idx].text = title;
+        tasks[idx].note = note;
+        tasks[idx].when = when;
+        tasks[idx].repeat = repeat;
+        tasks[idx].repeatEvery = repeatEvery;
+        tasks[idx].done = false;
+      }
+      editTaskId = null;
+    } else {
+      // جديد
+      tasks.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        text: title,
+        note,
+        when,
+        repeat,
+        repeatEvery,
+        done: false,
+      });
+    }
+    saveTasks();
+    renderTasks();
+    updateStats();
+    closeModal();
+  });
+
+  // فتح مودال مع بيانات المهمة أو جديدة
+  function openModal(task) {
+    modalOverlay.classList.add('active');
+    if (task) {
+      editTaskId = task.id;
+      taskTitleInput.value = task.text;
+      taskNoteInput.value = task.note || '';
+      taskDateInput.value = task.when ? task.when.slice(0,16) : '';
+      taskRepeatInput.value = task.repeat || 'none';
+      taskRepeatEveryInput.value = task.repeatEvery || 1;
+      document.getElementById('modalTitle').textContent = 'تعديل المهمة';
+    } else {
+      editTaskId = null;
+      taskTitleInput.value = '';
+      taskNoteInput.value = '';
+      taskDateInput.value = '';
+      taskRepeatInput.value = 'none';
+      taskRepeatEveryInput.value = 1;
+      document.getElementById('modalTitle').textContent = 'إضافة مهمة جديدة';
+    }
+  }
+
+  // إغلاق المودال
+  function closeModal() {
+    modalOverlay.classList.remove('active');
+  }
+
+  // فلترة وبحث المهام
+  searchInput.addEventListener('input', () => {
+    renderTasks();
+  });
+
+  // حساب التاريخ والبداية والنهاية
+  function startOfDay(ts) {
+    const d = new Date(ts);
+    d.setHours(0,0,0,0);
+    return d.getTime();
+  }
+  function endOfDay(ts) {
+    const d = new Date(ts);
+    d.setHours(23,59,59,999);
+    return d.getTime();
+  }
+
+  // حساب التكرار
+  function computeNextOccurrence(task) {
+    if (!task.when) return null;
+    const now = Date.now();
+    let t = new Date(task.when).getTime();
+    if (!task.repeat || task.repeat === 'none') return t >= now ? t : null;
+    const every = task.repeatEvery || 1;
+    if (task.repeat === 'daily') {
+      while(t < now) t += 24*3600*1000*every;
+    } else if (task.repeat === 'weekdays') {
+      let dt = new Date(t);
+      while(t < now) {
+        dt.setDate(dt.getDate() + 1);
+        const wd = dt.getDay();
+        if (wd !== 0 && wd !== 6) t = dt.getTime();
+      }
+    } else if (task.repeat === 'weekly') {
+      while(t < now) t += 7*24*3600*1000*every;
+    } else if (task.repeat === 'custom') {
+      while(t < now) t += every*24*3600*1000;
+    }
+    return t;
+  }
+
+  // تحديث المهمة المتكررة لتاريخ جديد
+  function advanceRecurring(task) {
+    if (!task.repeat || task.repeat === 'none') return;
+    const every = task.repeatEvery || 1;
+    if(task.repeat === 'daily')
+      task.when = new Date(new Date(task.when).getTime() + every*24*3600*1000).toISOString();
+    else if(task.repeat === 'weekdays'){
+      let dt = new Date(task.when);
+      do{
+        dt.setDate(dt.getDate() + 1);
+      }while(dt.getDay() === 0 || dt.getDay() === 6);
+      task.when = dt.toISOString();
+    } else if(task.repeat === 'weekly'){
+      let dt = new Date(task.when);
+      dt.setDate(dt.getDate() + 7*every);
+      task.when = dt.toISOString();
+    } else if(task.repeat === 'custom'){
+      let dt = new Date(task.when);
+      dt.setDate(dt.getDate() + every);
+      task.when = dt.toISOString();
+    }
+  }
+
+  // وظيفة عرض الوقت بشكل عربي
+  function fmtDate(d) {
+    if (!d) return '';
+    return new Date(d).toLocaleString('ar-EG', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  // الهروب من HTML (للحماية)
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g, "&amp;")
+               .replace(/</g, "&lt;")
+               .replace(/>/g, "&gt;")
+               .replace(/"/g, "&quot;")
+               .replace(/'/g, "&#039;");
+  }
+
+  // تحديث إحصائيات المهام (المكتملة وغير المكتملة + XP + Level)
+  function updateStats() {
+    const total = tasks.length;
+    const doneCount = tasks.filter(t => t.done).length;
+    stats.textContent = `المهام: ${total}، مكتملة: ${doneCount}، نقاط XP: ${xp}، المستوى: ${level}`;
+  }
+
+  // إضافة أو تعديل مهمة في الصفحة
+  function renderTasks() {
+    taskList.innerHTML = '';
+
+    // تصفية البحث
+    const query = searchInput.value.trim().toLowerCase();
+
+    // ترتيب المهام
+    let filtered = tasks.filter(t => {
+      if(!query) return true;
+      return (t.text && t.text.toLowerCase().includes(query)) || (t.note && t.note.toLowerCase().includes(query));
+    });
+
+    if(sortByDate) {
+      filtered.sort((a,b) => {
+        const aTime = computeNextOccurrence(a) || 0;
+        const bTime = computeNextOccurrence(b) || 0;
+        return aTime - bTime;
+      });
+    } else {
+      filtered.sort((a,b) => a.text.localeCompare(b.text));
+    }
+
+    if(filtered.length === 0) {
+      taskList.innerHTML = '<p style="text-align:center;opacity:0.6;">لا توجد مهام للعرض</p>';
+      return;
+    }
+
+    filtered.forEach(task => {
+      const nextTime = computeNextOccurrence(task);
+      const taskEl = document.createElement('div');
+      taskEl.className = 'task' + (task.done ? ' done' : '');
+      taskEl.dataset.id = task.id;
+
+      taskEl.innerHTML = `
+        <div class="left">
+          <div class="title">${escapeHtml(task.text)}</div>
+          <div class="note">${escapeHtml(task.note || '')}</div>
+          <div class="time">${nextTime ? fmtDate(nextTime) : ''}</div>
+          ${task.repeat && task.repeat !== 'none' ? `<div style="font-size:0.75rem; color:#7c3aed; user-select:none;">متكرر: ${task.repeat} كل ${task.repeatEvery} يوم</div>` : ''}
+        </div>
+        <div class="right">
+          <button class="doneBtn" title="تبديل إكمال المهمة" aria-label="تبديل إكمال المهمة">${task.done ? '✔️' : '⭕'}</button>
+          <button class="editBtn" title="تعديل المهمة" aria-label="تعديل المهمة">✏️</button>
+          <button class="delBtn" title="حذف المهمة" aria-label="حذف المهمة">🗑️</button>
+        </div>
+      `;
+
+      taskList.appendChild(taskEl);
+
+      // أنيميشن دخول المهمة الجديدة
+      if(editTaskId === null) taskEl.classList.add('new');
+
+      // أزرار المهمة
+      taskEl.querySelector('.doneBtn').onclick = () => {
+        task.done = !task.done;
+        if (task.done) {
+          addXP(5);
+          // إذا متكررة تقدم للتاريخ القادم
+          advanceRecurring(task);
+          saveTasks();
+        }
+        renderTasks();
+        updateStats();
+      };
+      taskEl.querySelector('.editBtn').onclick = () => openModal(task);
+      taskEl.querySelector('.delBtn').onclick = () => {
+        if(confirm('هل تريد حذف المهمة؟')) {
+          tasks = tasks.filter(t => t.id !== task.id);
+          saveTasks();
+          renderTasks();
+          updateStats();
+        }
+      };
+    });
+  }
+
+  // إضافة نقاط XP مع رسالة منبثقة
+  function addXP(points) {
+    xp += points;
+    saveXP();
+    let newLevel = Math.floor(xp / 10) + 1;
+    if(newLevel > level) {
+      level = newLevel;
+      showXPToast(`مبروك! وصلت المستوى ${level} 🎉`);
+    } else {
+      showXPToast(`+${points} نقاط XP`);
+    }
+    updateStats();
+  }
+
+  // رسالة منبثقة لنظام النقاط
+  let xpToastTimeout;
+  function showXPToast(msg) {
+    clearTimeout(xpToastTimeout);
+    xpToast.textContent = msg;
+    xpToast.classList.add('show');
+    xpToastTimeout = setTimeout(() => {
+      xpToast.classList.remove('show');
+    }, 2500);
+  }
+
+  // تصدير المهام كملف JSON
+  exportBtn.addEventListener('click', () => {
+    const dataStr = JSON.stringify(tasks, null, 2);
+    const blob = new Blob([dataStr], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tasks-export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // تحميل المهام من ملف JSON (يمكنك إضافة زر للتحميل إذا تريد)
+
+  // تحديث واجهة أولية
+  if(tasks.length > 0) {
+    renderTasks();
+    updateStats();
+  }
+
+  // إخفاء الحقل تكرار مخصص إذا لم يكن خيار "مخصص" محدد
+  function updateRepeatEveryVisibility() {
+    if(taskRepeatInput.value === 'custom') {
+      taskRepeatEveryInput.style.display = 'block';
+    } else {
+      taskRepeatEveryInput.style.display = 'none';
+    }
+  }
+  updateRepeatEveryVisibility();
+  taskRepeatInput.addEventListener('change', updateRepeatEveryVisibility);
+
+</script>
+
+</body>
+</html>
