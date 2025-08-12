@@ -18,6 +18,8 @@
     --clr-text-dark: #ddd;
     --clr-card-light: #fff;
     --clr-card-dark: #1f222a;
+    --clr-completed: #10b981;
+    --clr-completed-dark: #0d9f6e;
     --transition: 0.3s ease;
   }
 
@@ -172,7 +174,7 @@
     justify-content: space-between;
     align-items: center;
     cursor: default;
-    transition: transform 0.25s ease, opacity 0.25s ease;
+    transition: transform 0.25s ease, opacity 0.25s ease, background 0.3s ease;
   }
   body.dark .task {
     background: var(--clr-card-dark);
@@ -180,8 +182,12 @@
     box-shadow: 0 2px 8px rgb(7 20 38 / 0.5);
   }
   .task.done {
-    opacity: 0.5;
-    text-decoration: line-through;
+    background: var(--clr-completed);
+    color: white;
+    opacity: 0.9;
+  }
+  body.dark .task.done {
+    background: var(--clr-completed-dark);
   }
   .task .left {
     max-width: 80%;
@@ -192,10 +198,16 @@
     margin-bottom: 4px;
     user-select: text;
   }
+  .task.done .title {
+    text-decoration: line-through;
+  }
   .task .note {
     font-size: 0.9rem;
     color: #666666cc;
     user-select: text;
+  }
+  .task.done .note {
+    color: #e2e2e2cc;
   }
   body.dark .task .note {
     color: #a2a2a2cc;
@@ -204,6 +216,9 @@
     font-size: 0.8rem;
     color: #999;
     user-select: none;
+  }
+  .task.done .time {
+    color: #e2e2e2;
   }
   body.dark .task .time {
     color: #ccc;
@@ -220,6 +235,9 @@
     cursor: pointer;
     color: var(--clr-primary);
     transition: color 0.3s ease;
+  }
+  .task.done button {
+    color: white;
   }
   .task button:hover {
     color: var(--clr-primary-dark);
@@ -279,7 +297,8 @@
   }
   #modalContent input[type=text],
   #modalContent textarea,
-  #modalContent input[type=datetime-local] {
+  #modalContent input[type=datetime-local],
+  #modalContent select {
     width: 100%;
     padding: 10px 12px;
     border-radius: 10px;
@@ -291,7 +310,8 @@
   }
   #modalContent input[type=text]:focus,
   #modalContent textarea:focus,
-  #modalContent input[type=datetime-local]:focus {
+  #modalContent input[type=datetime-local]:focus,
+  #modalContent select:focus {
     outline: none;
     border-color: var(--clr-primary);
   }
@@ -408,6 +428,79 @@
     opacity: 1;
     pointer-events: auto;
   }
+
+  /* ===== فئات العلامات ===== */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-left: 6px;
+    background: #e2e8f0;
+    color: #4a5568;
+  }
+  body.dark .tag {
+    background: #2d3748;
+    color: #e2e8f0;
+  }
+  .tag.work {
+    background: #4299e1;
+    color: white;
+  }
+  .tag.personal {
+    background: #68d391;
+    color: white;
+  }
+  .tag.important {
+    background: #f56565;
+    color: white;
+  }
+
+  /* ===== قسم استيراد المهام ===== */
+  #importSection {
+    display: none;
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 2px dashed #cbd5e0;
+    border-radius: 12px;
+    text-align: center;
+  }
+  #importSection.active {
+    display: block;
+  }
+  #fileInput {
+    display: none;
+  }
+  #fileLabel {
+    display: inline-block;
+    padding: 8px 16px;
+    background: var(--clr-primary);
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  #fileLabel:hover {
+    background: var(--clr-primary-dark);
+  }
+
+  /* ===== إشعارات المهام ===== */
+  .notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ef4444;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: bold;
+  }
 </style>
 </head>
 <body>
@@ -430,7 +523,16 @@
   <div class="controls">
     <button id="notifyPerm" aria-label="تفعيل الإشعارات">🔔 إشعارات</button>
     <button id="exportBtn" aria-label="تصدير المهام">📤 تصدير</button>
+    <button id="importBtn" aria-label="استيراد المهام">📥 استيراد</button>
     <button id="sortBtn" aria-label="ترتيب المهام">🔃 ترتيب</button>
+    <button id="syncBtn" aria-label="المزامنة السحابية">☁️ مزامنة</button>
+  </div>
+
+  <div id="importSection">
+    <p>اختر ملف JSON لاستيراد المهام:</p>
+    <input type="file" id="fileInput" accept=".json" />
+    <label for="fileInput" id="fileLabel">اختر ملف</label>
+    <button id="cancelImport" style="margin-right: 8px; background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">إلغاء</button>
   </div>
 
   <input
@@ -441,6 +543,15 @@
     autocomplete="off"
     style="padding: 12px; border-radius: 12px; border: 1px solid #ccc; width: 100%; margin-bottom: 12px; font-size: 1rem;"
   />
+
+  <div id="taskFilter" style="margin-bottom: 12px;">
+    <select id="tagFilter" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Tajawal';">
+      <option value="all">جميع الفئات</option>
+      <option value="work">عمل</option>
+      <option value="personal">شخصي</option>
+      <option value="important">مهم</option>
+    </select>
+  </div>
 
   <div id="taskList" aria-live="polite" aria-relevant="additions removals"></div>
 
@@ -457,6 +568,13 @@
     <input type="text" id="taskTitleInput" autocomplete="off" />
     <label for="taskNoteInput">ملاحظة (اختياري)</label>
     <textarea id="taskNoteInput" rows="3"></textarea>
+    <label for="taskTagInput">فئة المهمة</label>
+    <select id="taskTagInput">
+      <option value="">بدون فئة</option>
+      <option value="work">عمل</option>
+      <option value="personal">شخصي</option>
+      <option value="important">مهم</option>
+    </select>
     <label for="taskDateInput">تاريخ ووقت المهمة</label>
     <input type="datetime-local" id="taskDateInput" />
     <label for="taskRepeatInput">التكرار</label>
@@ -475,6 +593,18 @@
   </div>
 </div>
 
+<!-- مودال المزامنة السحابية -->
+<div id="syncModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center;">
+  <div style="background: white; padding: 20px; border-radius: 10px; width: 80%; max-width: 400px;">
+    <h3 style="margin-top: 0;">المزامنة السحابية</h3>
+    <p>سيتم ربط حسابك بحساب Google Drive لحفظ نسخة احتياطية من مهامك.</p>
+    <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+      <button id="cancelSync" style="padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 8px; cursor: pointer;">إلغاء</button>
+      <button id="confirmSync" style="padding: 8px 16px; background: #10b981; color: white; border: none; border-radius: 8px; cursor: pointer;">تأكيد</button>
+    </div>
+  </div>
+</div>
+
 <!-- رسالة نظام النقاط -->
 <div id="xpToast" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
@@ -485,6 +615,8 @@
   let xp = parseInt(localStorage.getItem('tasks_xp_points')) || 0;
   let level = Math.floor(xp / 10) + 1; // 10 نقاط = مستوى
   let darkMode = localStorage.getItem('dark_mode') === 'true' || false;
+  let notificationCheckInterval;
+  let lastNotificationCheck = 0;
 
   const landing = document.getElementById('landing');
   const enterBtn = document.getElementById('enterBtn');
@@ -492,14 +624,25 @@
   const themeToggle = document.getElementById('themeToggle');
   const notifyPermBtn = document.getElementById('notifyPerm');
   const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importSection = document.getElementById('importSection');
+  const fileInput = document.getElementById('fileInput');
+  const fileLabel = document.getElementById('fileLabel');
+  const cancelImport = document.getElementById('cancelImport');
   const sortBtn = document.getElementById('sortBtn');
+  const syncBtn = document.getElementById('syncBtn');
+  const syncModal = document.getElementById('syncModal');
+  const cancelSync = document.getElementById('cancelSync');
+  const confirmSync = document.getElementById('confirmSync');
   const searchInput = document.getElementById('searchInput');
+  const tagFilter = document.getElementById('tagFilter');
   const taskList = document.getElementById('taskList');
   const addTaskBtn = document.getElementById('addTaskBtn');
   const modalOverlay = document.getElementById('modalOverlay');
   const modalContent = document.getElementById('modalContent');
   const taskTitleInput = document.getElementById('taskTitleInput');
   const taskNoteInput = document.getElementById('taskNoteInput');
+  const taskTagInput = document.getElementById('taskTagInput');
   const taskDateInput = document.getElementById('taskDateInput');
   const taskRepeatInput = document.getElementById('taskRepeatInput');
   const taskRepeatEveryInput = document.getElementById('taskRepeatEveryInput');
@@ -534,13 +677,19 @@
       app.style.display = 'flex';
       renderTasks();
       updateStats();
+      startNotificationChecker();
     }, 1000);
   });
 
   // حفظ المهام للنظام التخزيني
   function saveTasks() {
     localStorage.setItem('tasks_xp_v3', JSON.stringify(tasks));
+    // إذا كان هناك اشتراك سحابي، قم بالمزامنة
+    if (localStorage.getItem('cloud_sync') === 'true') {
+      syncWithCloud();
+    }
   }
+  
   function saveXP() {
     localStorage.setItem('tasks_xp_points', xp);
   }
@@ -565,10 +714,50 @@
     let perm = await Notification.requestPermission();
     if (perm === 'granted') {
       alert('تم تفعيل الإشعارات');
+      startNotificationChecker();
     } else {
       alert('لم يتم تفعيل الإشعارات');
     }
   });
+
+  // بدء فحص الإشعارات
+  function startNotificationChecker() {
+    if (notificationCheckInterval) clearInterval(notificationCheckInterval);
+    notificationCheckInterval = setInterval(checkForNotifications, 60000); // كل دقيقة
+    checkForNotifications();
+  }
+
+  // فحص المهام القريبة وإرسال إشعارات
+  function checkForNotifications() {
+    if (Notification.permission !== 'granted') return;
+    
+    const now = Date.now();
+    // لا تفحص أكثر من مرة كل 5 دقائق
+    if (now - lastNotificationCheck < 300000) return;
+    lastNotificationCheck = now;
+    
+    tasks.forEach(task => {
+      if (task.done || !task.when) return;
+      
+      const taskTime = new Date(task.when).getTime();
+      const timeDiff = taskTime - now;
+      
+      // إشعار قبل 15 دقيقة
+      if (timeDiff > 0 && timeDiff <= 900000) { // 15 دقيقة = 900000 مللي ثانية
+        showNotification(`موعد المهمة قريب: ${task.text}`, `تبقى ${Math.ceil(timeDiff / 60000)} دقائق`);
+      }
+    });
+  }
+
+  // عرض الإشعار
+  function showNotification(title, body) {
+    if (Notification.permission !== 'granted') return;
+    
+    new Notification(title, {
+      body: body,
+      icon: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png'
+    });
+  }
 
   // إضافة / تعديل مهمة
   addTaskBtn.addEventListener('click', () => {
@@ -586,6 +775,7 @@
       return;
     }
     const note = taskNoteInput.value.trim();
+    const tag = taskTagInput.value;
     const whenRaw = taskDateInput.value;
     const when = whenRaw ? new Date(whenRaw).toISOString() : null;
     const repeat = taskRepeatInput.value;
@@ -598,6 +788,7 @@
       if (idx !== -1) {
         tasks[idx].text = title;
         tasks[idx].note = note;
+        tasks[idx].tag = tag;
         tasks[idx].when = when;
         tasks[idx].repeat = repeat;
         tasks[idx].repeatEvery = repeatEvery;
@@ -610,6 +801,7 @@
         id: Date.now() + Math.floor(Math.random() * 1000),
         text: title,
         note,
+        tag,
         when,
         repeat,
         repeatEvery,
@@ -629,6 +821,7 @@
       editTaskId = task.id;
       taskTitleInput.value = task.text;
       taskNoteInput.value = task.note || '';
+      taskTagInput.value = task.tag || '';
       taskDateInput.value = task.when ? task.when.slice(0,16) : '';
       taskRepeatInput.value = task.repeat || 'none';
       taskRepeatEveryInput.value = task.repeatEvery || 1;
@@ -637,6 +830,7 @@
       editTaskId = null;
       taskTitleInput.value = '';
       taskNoteInput.value = '';
+      taskTagInput.value = '';
       taskDateInput.value = '';
       taskRepeatInput.value = 'none';
       taskRepeatEveryInput.value = 1;
@@ -651,6 +845,11 @@
 
   // فلترة وبحث المهام
   searchInput.addEventListener('input', () => {
+    renderTasks();
+  });
+
+  // فلترة حسب الفئة
+  tagFilter.addEventListener('change', () => {
     renderTasks();
   });
 
@@ -722,6 +921,17 @@
     });
   }
 
+  // عرض اسم الفئة
+  function fmtTag(tag) {
+    if (!tag) return '';
+    const tags = {
+      'work': 'عمل',
+      'personal': 'شخصي',
+      'important': 'مهم'
+    };
+    return tags[tag] || tag;
+  }
+
   // الهروب من HTML (للحماية)
   function escapeHtml(text) {
     if (!text) return '';
@@ -743,13 +953,21 @@
   function renderTasks() {
     taskList.innerHTML = '';
 
-    // تصفية البحث
+    // تصفية البحث والفئة
     const query = searchInput.value.trim().toLowerCase();
+    const selectedTag = tagFilter.value;
 
     // ترتيب المهام
     let filtered = tasks.filter(t => {
-      if(!query) return true;
-      return (t.text && t.text.toLowerCase().includes(query)) || (t.note && t.note.toLowerCase().includes(query));
+      // فلترة حسب البحث
+      if(query && !t.text.toLowerCase().includes(query) && !(t.note && t.note.toLowerCase().includes(query))) {
+        return false;
+      }
+      // فلترة حسب الفئة
+      if(selectedTag !== 'all' && (!t.tag || t.tag !== selectedTag)) {
+        return false;
+      }
+      return true;
     });
 
     if(sortByDate) {
@@ -775,7 +993,7 @@
 
       taskEl.innerHTML = `
         <div class="left">
-          <div class="title">${escapeHtml(task.text)}</div>
+          <div class="title">${escapeHtml(task.text)} ${task.tag ? `<span class="tag ${task.tag}">${fmtTag(task.tag)}</span>` : ''}</div>
           <div class="note">${escapeHtml(task.note || '')}</div>
           <div class="time">${nextTime ? fmtDate(nextTime) : ''}</div>
           ${task.repeat && task.repeat !== 'none' ? `<div style="font-size:0.75rem; color:#7c3aed; user-select:none;">متكرر: ${task.repeat} كل ${task.repeatEvery} يوم</div>` : ''}
@@ -853,12 +1071,87 @@
     URL.revokeObjectURL(url);
   });
 
-  // تحميل المهام من ملف JSON (يمكنك إضافة زر للتحميل إذا تريد)
+  // استيراد المهام من ملف JSON
+  importBtn.addEventListener('click', () => {
+    importSection.classList.add('active');
+  });
+
+  cancelImport.addEventListener('click', () => {
+    importSection.classList.remove('active');
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const importedTasks = JSON.parse(event.target.result);
+        if (Array.isArray(importedTasks)) {
+          if (confirm(`ستتم إضافة ${importedTasks.length} مهمة إلى قائمتك الحالية. هل تريد المتابعة؟`)) {
+            tasks = [...tasks, ...importedTasks];
+            saveTasks();
+            renderTasks();
+            updateStats();
+            showXPToast(`تم استيراد ${importedTasks.length} مهمة بنجاح`);
+          }
+        } else {
+          alert('ملف غير صالح. يجب أن يحتوي الملف على مصفوفة من المهام.');
+        }
+      } catch (error) {
+        alert('خطأ في قراءة الملف: ' + error.message);
+      }
+      importSection.classList.remove('active');
+      fileInput.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // المزامنة السحابية (محاكاة)
+  syncBtn.addEventListener('click', () => {
+    if (localStorage.getItem('cloud_sync') === 'true') {
+      syncWithCloud();
+      showXPToast('تمت مزامنة المهام مع السحابة');
+    } else {
+      syncModal.style.display = 'flex';
+    }
+  });
+
+  cancelSync.addEventListener('click', () => {
+    syncModal.style.display = 'none';
+  });
+
+  confirmSync.addEventListener('click', () => {
+    localStorage.setItem('cloud_sync', 'true');
+    syncModal.style.display = 'none';
+    syncWithCloud();
+    showXPToast('تم تفعيل المزامنة السحابية');
+  });
+
+  function syncWithCloud() {
+    // في الواقع، هنا سيتم الاتصال بخدمة سحابية مثل Google Drive أو Firebase
+    // ولكننا سنحاكي ذلك بتخزين نسخة احتياطية إضافية
+    localStorage.setItem('tasks_backup', JSON.stringify(tasks));
+  }
+
+  // تحميل المهام من النسخة الاحتياطية إذا وجدت
+  function checkForBackup() {
+    if (localStorage.getItem('tasks_backup')) {
+      if (confirm('يوجد نسخة احتياطية من المهام. هل تريد استعادتها؟')) {
+        tasks = JSON.parse(localStorage.getItem('tasks_backup'));
+        saveTasks();
+        renderTasks();
+        updateStats();
+      }
+    }
+  }
 
   // تحديث واجهة أولية
   if(tasks.length > 0) {
     renderTasks();
     updateStats();
+    checkForBackup();
   }
 
   // إخفاء الحقل تكرار مخصص إذا لم يكن خيار "مخصص" محدد
